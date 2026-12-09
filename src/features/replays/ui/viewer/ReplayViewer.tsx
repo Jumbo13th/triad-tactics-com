@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProper
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import type { PublicReplayGame } from '../../domain/api';
-import { addSegment, emptyModel, positionAt, unixAt, valueAt, type Entity, type ReplayEvent, type ReplayModel } from '../../domain/replayFormat';
+import { addSegment, emptyModel, fieldedSides, positionAt, unixAt, valueAt, type Entity, type ReplayEvent, type ReplayModel } from '../../domain/replayFormat';
 import type { ReplayStatsSummary } from '../../domain/statsSummary';
 import { terrainName } from '../../domain/terrain';
 import { parseTopo, toLayers } from '../../domain/topo';
@@ -649,7 +649,7 @@ export default function ReplayViewer({ game, stats }: { game: PublicReplayGame; 
 		[model, selected, second, nicknameOf, nameOf, callsignFor, weaponName]
 	);
 	const sample = useMemo<[SideStyle, SideStyle]>(() => {
-		const styles = (model?.sides ?? []).map((side) => styleOf(side.color));
+		const styles = (model ? fieldedSides(model) : []).map((side) => styleOf(side.color));
 		return [styles[0] ?? NEUTRAL_STYLE, styles[1] ?? styles[0] ?? NEUTRAL_STYLE];
 	}, [model]);
 

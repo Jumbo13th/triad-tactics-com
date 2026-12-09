@@ -716,6 +716,17 @@ export function positionAt(entity: Entity, t: number): { x: number; z: number; h
 	};
 }
 
+/**
+ * The sides that had soldiers in the game, in the recording's order. The header lists every
+ * faction the server's mods define, most of them never played, so its order alone says
+ * nothing about who fought.
+ */
+export function fieldedSides(model: ReplayModel): Side[] {
+	const fielded = new Set<string>();
+	for (const entity of model.entities.values()) if (entity.kind === 'man' && entity.side) fielded.add(entity.side);
+	return model.sides.filter((side) => fielded.has(side.key));
+}
+
 /** The segment in play at `t`. */
 export function segmentAt(model: ReplayModel, t: number): number {
 	let index = 0;

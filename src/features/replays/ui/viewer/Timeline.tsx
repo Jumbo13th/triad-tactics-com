@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReplayModel } from '../../domain/replayFormat';
 import { formatMissionTime } from './format';
 import { Icon } from './glyphs';
+import { collectMarks, type Marks } from './timelineMarks';
 import { useDismiss } from './useDismiss';
 import type { SideStyle } from './sideStyle';
 import { SPEED_MAX, SPEED_MIN } from './viewerSettings';
@@ -26,14 +27,6 @@ type Props = {
 	onSeek: (t: number) => void;
 };
 
-type Marks = {
-	lanes: string[];
-	kills: { at: number; lane: number }[];
-	freezes: { from: number; to: number; hard: boolean }[];
-	resumes: number[];
-	captures: { at: number; side: string; zid: number }[];
-};
-
 // Vertical layout of the scrubber, in pixels from its top.
 const LANE_TOP = 14;
 const LANE_H = 4;
@@ -43,43 +36,11 @@ const BAND_H = 12;
 const TRACK_TOP = 36;
 const AXIS_TOP = 47;
 const HEIGHT = 60;
-const MAX_LANES = 3;
 const AXIS_STEPS = [5, 10, 15, 30, 60, 120].map((minutes) => minutes * 600);
 const HATCH = 'repeating-linear-gradient(135deg,rgba(163,163,163,0.6) 0 1px,transparent 1px 4px)';
 
 function formatSpeed(speed: number): string {
 	return `${Number(speed.toFixed(2))}×`;
-}
-
-function collectMarks(model: ReplayModel): Marks {
-	const lanes = model.sides.slice(0, MAX_LANES).map((side) => side.key);
-	const kills: Marks['kills'] = [];
-	const freezes: Marks['freezes'] = [];
-	const resumes: number[] = [];
-	const captures: Marks['captures'] = [];
-	let open: { from: number; hard: boolean } | null = null;
-	for (const event of model.events) {
-		if (event.type === 'flow') {
-			const starts = event.flow === 'freeze' || event.flow === 'hardfreeze';
-			const ends = event.flow === 'freeze-end' || event.flow === 'hardfreeze-end';
-			if (starts && open === null) open = { from: event.t, hard: event.flow === 'hardfreeze' };
-			if (ends && open !== null) {
-				freezes.push({ ...open, to: event.t });
-				open = null;
-			}
-		} else if (event.type === 'resume') {
-			resumes.push(event.t);
-		} else if (event.type === 'capture') {
-			captures.push({ at: event.t, side: event.side, zid: event.zid });
-		} else if (event.type === 'kill' && event.killer !== null && event.killer !== event.victim) {
-			const side = model.entities.get(event.killer)?.side;
-			const lane = side ? lanes.indexOf(side) : -1;
-			if (lane >= 0) kills.push({ at: event.t, lane });
-			else if (side && lanes.length === MAX_LANES) kills.push({ at: event.t, lane: MAX_LANES - 1 });
-		}
-	}
-	if (open !== null) freezes.push({ ...open, to: model.duration });
-	return { lanes, kills, freezes, resumes, captures };
 }
 
 // Everything on the scrubber that does not move with the playhead, drawn once per replay.
@@ -133,7 +94,7 @@ const StaticMarks = memo(function StaticMarks({
 				<span
 					key={`k${i}`}
 					className="absolute w-[2px]"
-					style={{ left: pct(kill.at), top: LANE_TOP + kill.lane * (LANE_H + LANE_GAP), height: LANE_H, background: sideStyle(marks.lanes[kill.lane]).fill }}
+					style={{ left: pct(kill.at), top: LANE_TOP + kill.lane * (LANE_H + LANE_GAP), height: LANE_H, background: sideStyle(kill.side).fill }}
 				/>
 			))}
 			{marks.freezes.map((span, i) => (
