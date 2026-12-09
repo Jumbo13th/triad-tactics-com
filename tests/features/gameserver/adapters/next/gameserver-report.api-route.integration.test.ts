@@ -90,7 +90,7 @@ describe('POST /api/gameserver/report (handler integration)', () => {
 		at(T + 1000);
 		expect((await send(reportBody(), { contentLength: null })).status).toBe(413);
 
-		const padded = reportBody().replace('{', `{${' '.repeat(1025 - reportBody().length)}`);
+		const padded = `{${' '.repeat(1025 - reportBody().length)}${reportBody().slice(1)}`;
 		expect(Buffer.byteLength(padded)).toBe(1025);
 		expect((await send(padded)).status).toBe(413);
 		expect((await send(reportBody(), { contentLength: '1025' })).status).toBe(413);
@@ -99,7 +99,7 @@ describe('POST /api/gameserver/report (handler integration)', () => {
 		const long = Buffer.from(reportBody() + ' '.repeat(2000));
 		expect((await send(long, { contentLength: '100' })).status).toBe(413);
 
-		const atLimit = reportBody().replace('{', `{${' '.repeat(1024 - reportBody().length)}`);
+		const atLimit = `{${' '.repeat(1024 - reportBody().length)}${reportBody().slice(1)}`;
 		expect((await send(atLimit)).status).toBe(204);
 	});
 
