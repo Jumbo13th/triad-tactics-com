@@ -9,6 +9,7 @@ import type { ReplayStatsSummary } from '../../domain/statsSummary';
 import { terrainName } from '../../domain/terrain';
 import { parseTopo, toLayers } from '../../domain/topo';
 import EventsPanel, { type Who } from './EventsPanel';
+import { decodedBody } from './fileBody';
 import { formatMissionTime } from './format';
 import { gameName, loadGameNames, type GameNames } from './gameNames';
 import { Icon } from './glyphs';
@@ -62,7 +63,7 @@ async function loadModel(game: PublicReplayGame, onProgress: (done: number, segm
 		try {
 			const res = await fetch(fileUrl(segment.sha256));
 			if (!res.ok || !res.body) throw new Error(`status_${res.status}`);
-			const reader = res.body.getReader();
+			const reader = (await decodedBody(res.body)).getReader();
 			const decoder = new TextDecoder();
 			let text = '';
 			for (;;) {
@@ -346,8 +347,8 @@ export default function ReplayViewer({ game, stats }: { game: PublicReplayGame; 
 		(async () => {
 			try {
 				const res = await fetch(fileUrl(game.map.topo as string));
-				if (!res.ok || cancelled) return;
-				const map = parseTopo(await res.arrayBuffer());
+				if (!res.ok || !res.body || cancelled) return;
+				const map = parseTopo(await new Response(await decodedBody(res.body)).arrayBuffer());
 				const terrainSize = model.bounds[3] > 0 ? model.bounds[3] : undefined;
 				const fine = toLayers(map, { terrainSize, lod: 0 });
 				const coarse = toLayers({ ...map, areas: null }, { terrainSize, lod: 3 });
