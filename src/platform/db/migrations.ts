@@ -1181,5 +1181,48 @@ export const migrations: Migration[] = [
 				PRIMARY KEY (game_id, player_ref, name)
 			);
 		`
+	},
+	// 32 is held by another branch; ids are applied by value, so the gap is harmless.
+	{
+		id: 33,
+		name: 'gameserver_links',
+		up: `
+			-- Game servers on ll-verify/1. Times are Unix seconds by the site's clock, except
+			-- last_report_ts, which is the server's own. The counters since an alert condition
+			-- last closed are what reopens it.
+			CREATE TABLE IF NOT EXISTS gameserver_links (
+				server TEXT PRIMARY KEY,
+				last_report_ts INTEGER,
+				last_report_at INTEGER,
+				last_version TEXT,
+				last_counts TEXT,
+				report_streak INTEGER NOT NULL DEFAULT 0,
+				clean_streak INTEGER NOT NULL DEFAULT 0,
+				memory_answers INTEGER NOT NULL DEFAULT 0,
+				refused_bad_signature INTEGER NOT NULL DEFAULT 0,
+				refused_clock_skew INTEGER NOT NULL DEFAULT 0,
+				refused_last_at INTEGER
+			);
+
+			-- Switched by conditional updates, so two containers checking during a deploy
+			-- never post the same alert twice.
+			CREATE TABLE IF NOT EXISTS gameserver_link_alerts (
+				server TEXT NOT NULL,
+				kind TEXT NOT NULL CHECK(kind IN ('silent', 'memory', 'refused')),
+				open INTEGER NOT NULL DEFAULT 0,
+				alerted INTEGER NOT NULL DEFAULT 0,
+				opened_at INTEGER,
+				closed_at INTEGER,
+				last_alert_at INTEGER,
+				PRIMARY KEY (server, kind)
+			);
+
+			-- Silence counts only while the site was running the check to notice it.
+			CREATE TABLE IF NOT EXISTS gameserver_link_checker (
+				id INTEGER PRIMARY KEY CHECK(id = 1),
+				last_run_at INTEGER NOT NULL,
+				watching_since INTEGER NOT NULL
+			);
+		`
 	}
 ];

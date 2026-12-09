@@ -6,14 +6,13 @@ import type { ZodIssue } from 'zod';
 import { z } from 'zod';
 import { armaGuidSchema } from '@/features/armaId/domain/armaGuidSchema';
 import { parseArmaIdSubmitResponse } from '@/features/armaId/domain/api';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 
 const formSchema = z.object({
 	armaGuid: armaGuidSchema
 });
 
 type Props = {
-	locale: string;
 	callsign: string | null;
 	personaName: string | null;
 	steamid64: string;
@@ -135,7 +134,7 @@ export default function ArmaIdPage(props: Props) {
 				<div className="mt-6 grid gap-4">
 					<p className="text-sm text-green-400">{t('successText')}</p>
 					<Link
-						href={`/${props.locale}`}
+						href="/"
 						className="inline-flex items-center justify-center rounded-lg bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-black shadow-sm hover:opacity-90"
 					>
 						{t('successLinkLabel')}

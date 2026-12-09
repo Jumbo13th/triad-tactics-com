@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getGameserverPlayer } from '../../useCases/getGameserverPlayer';
 import { getGameserverPlayerDeps } from '../../deps';
-import { logger, errorToLogObject } from '@/platform/logger';
-import { isGameserverAuthorized } from './gameserverAuth';
+import { answerGameserver } from './gameserverAuth';
 
-export async function getGameserverPlayerRoute(request: NextRequest): Promise<NextResponse> {
-	try {
-		if (!isGameserverAuthorized(request)) {
-			return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-		}
-
+export function getGameserverPlayerRoute(request: NextRequest): Promise<NextResponse> {
+	return answerGameserver(request, 'gameserver_player_lookup_failed', () => {
 		const armaId = request.nextUrl.searchParams.get('arma_id');
 		if (!armaId || !armaId.trim()) {
 			return NextResponse.json({ error: 'arma_id_required' }, { status: 400 });
@@ -22,8 +17,5 @@ export async function getGameserverPlayerRoute(request: NextRequest): Promise<Ne
 		}
 
 		return NextResponse.json(result.player);
-	} catch (error: unknown) {
-		logger.error({ ...errorToLogObject(error) }, 'gameserver_player_lookup_failed');
-		return NextResponse.json({ error: 'server_error' }, { status: 500 });
-	}
+	});
 }

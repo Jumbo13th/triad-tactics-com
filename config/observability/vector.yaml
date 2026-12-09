@@ -13,8 +13,18 @@ transforms:
     inputs:
       - containers
     # kamal-proxy logs raw query strings, and the game-server API takes its secret there.
+    # Game-server requests keep no client address; a line that is not JSON passes as it is.
     source: |
       .message = redact(string!(.message), filters: [r'secret=[^&"\s]+'])
+      line, err = parse_json(.message)
+      if err == null && is_object(line) {
+        fields = object!(line)
+        if starts_with(string(fields.path) ?? "", "/api/gameserver/") {
+          del(fields.client_addr)
+          del(fields.remote_addr)
+          .message = encode_json(fields)
+        }
+      }
 
 sinks:
   victorialogs:

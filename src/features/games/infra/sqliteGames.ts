@@ -12,6 +12,7 @@ import type {
 	UpdateGameSettingsRequest,
 	UpdateGameSlottingRequest
 } from '@/features/games/domain/requests';
+import { NEW_EPISODE_SLOTTING_REVISION } from '@/features/games/domain/requests';
 import type {
 	AdminGamesOverview,
 	CurrentGameSummary,
@@ -126,6 +127,11 @@ function saveSlottingUpdate(input: {
 	`);
 
 	const currentEpisode = selectEpisodeSlotting(input.db, input.missionId, input.episodeNumber);
+	// Revision 0 asks for a new episode; any other revision names the episode the text was read from,
+	// so text of an episode deleted meanwhile cannot bring it back.
+	if ((currentEpisode === null) !== (input.slottingRevision === NEW_EPISODE_SLOTTING_REVISION)) {
+		return { success: false, error: 'slotting_revision_conflict' };
+	}
 	if (!currentEpisode) {
 		try {
 			insertNewEpisode.run(input.missionId, input.episodeNumber, JSON.stringify(input.nextSlotting));

@@ -126,7 +126,7 @@ describe('Episode slotting (integration)', () => {
 	// ── Episode CRUD ────────────────────────────────────────────────
 
 	describe('episode CRUD', () => {
-		it('creates episode 2 via PUT with new episodeNumber', async () => {
+		it('creates episode 2 via PUT with revision 0', async () => {
 			const { PUT } = await import('@/app/api/admin/games/[missionId]/slotting/route');
 			const { NextRequest } = await import('next/server');
 			const { missionId } = insertPublishedMission('ep-crud-1');
@@ -137,7 +137,7 @@ describe('Episode slotting (integration)', () => {
 				new NextRequest('http://localhost/api/admin/games/1/slotting', {
 					method: 'PUT',
 					headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: `tt_steam_session=${sid}` },
-					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 1, slotting: newSlotting, confirmDestructive: false })
+					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 0, slotting: newSlotting, confirmDestructive: false })
 				}),
 				missionRouteContext(missionId)
 			);
@@ -146,6 +146,83 @@ describe('Episode slotting (integration)', () => {
 			const ep2 = readEpisodeSlotting(missionId, 2);
 			expect(ep2).toBeDefined();
 			expect(ep2!.slotting_revision).toBe(1);
+		});
+
+		it('refuses a save naming a revision for an episode that does not exist, without creating it', async () => {
+			const { PUT } = await import('@/app/api/admin/games/[missionId]/slotting/route');
+			const { NextRequest } = await import('next/server');
+			const { missionId } = insertPublishedMission('ep-crud-missing');
+			const sid = createSteamSession(dbOps, { steamid64: ADMIN_STEAM_ID, redirectPath: '/' });
+
+			const res = await PUT(
+				new NextRequest('http://localhost/api/admin/games/1/slotting', {
+					method: 'PUT',
+					headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: `tt_steam_session=${sid}` },
+					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 1, slotting: twoSideSlotting(), confirmDestructive: true })
+				}),
+				missionRouteContext(missionId)
+			);
+
+			expect(res.status).toBe(409);
+			expect((await res.json()).error).toBe('slotting_revision_conflict');
+			expect(readEpisodeSlotting(missionId, 2)).toBeUndefined();
+		});
+
+		it('does not bring back an episode deleted after its text was loaded', async () => {
+			const { PUT, DELETE } = await import('@/app/api/admin/games/[missionId]/slotting/route');
+			const { NextRequest } = await import('next/server');
+			const { missionId } = insertPublishedMission('ep-crud-deleted');
+			addEpisode2(missionId);
+			const sid = createSteamSession(dbOps, { steamid64: ADMIN_STEAM_ID, redirectPath: '/' });
+			const headers = { origin: 'http://localhost', 'content-type': 'application/json', cookie: `tt_steam_session=${sid}` };
+			const loadedRevision = readEpisodeSlotting(missionId, 2)!.slotting_revision;
+
+			const deleted = await DELETE(
+				new NextRequest('http://localhost/api/admin/games/1/slotting', {
+					method: 'DELETE',
+					headers,
+					body: JSON.stringify({ episodeNumber: 2 })
+				}),
+				missionRouteContext(missionId)
+			);
+			expect(deleted.status).toBe(200);
+
+			const staleText = twoSideSlotting();
+			staleText.sides[0].name = 'Stale edit';
+			const res = await PUT(
+				new NextRequest('http://localhost/api/admin/games/1/slotting', {
+					method: 'PUT',
+					headers,
+					body: JSON.stringify({ episodeNumber: 2, slottingRevision: loadedRevision, slotting: staleText, confirmDestructive: true })
+				}),
+				missionRouteContext(missionId)
+			);
+
+			expect(res.status).toBe(409);
+			expect((await res.json()).error).toBe('slotting_revision_conflict');
+			expect(readEpisodeSlotting(missionId, 2)).toBeUndefined();
+		});
+
+		it('refuses to create an episode that already exists', async () => {
+			const { PUT } = await import('@/app/api/admin/games/[missionId]/slotting/route');
+			const { NextRequest } = await import('next/server');
+			const { missionId } = insertPublishedMission('ep-crud-exists');
+			addEpisode2(missionId);
+			const sid = createSteamSession(dbOps, { steamid64: ADMIN_STEAM_ID, redirectPath: '/' });
+			const before = readEpisodeSlotting(missionId, 2)!;
+
+			const res = await PUT(
+				new NextRequest('http://localhost/api/admin/games/1/slotting', {
+					method: 'PUT',
+					headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: `tt_steam_session=${sid}` },
+					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 0, slotting: twoSideSlotting(), confirmDestructive: true })
+				}),
+				missionRouteContext(missionId)
+			);
+
+			expect(res.status).toBe(409);
+			expect((await res.json()).error).toBe('slotting_revision_conflict');
+			expect(readEpisodeSlotting(missionId, 2)).toEqual(before);
 		});
 
 		it('updates episode 2 slotting without affecting episode 1', async () => {
@@ -699,7 +776,7 @@ describe('Episode slotting (integration)', () => {
 				new NextRequest('http://localhost/api/admin/games/1/slotting', {
 					method: 'PUT',
 					headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: `tt_steam_session=${sid}` },
-					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 1, slotting: twoSideSlotting(), confirmDestructive: false })
+					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 0, slotting: twoSideSlotting(), confirmDestructive: false })
 				}),
 				missionRouteContext(missionId)
 			);
@@ -738,7 +815,7 @@ describe('Episode slotting (integration)', () => {
 				new NextRequest('http://localhost/api/admin/games/1/slotting', {
 					method: 'PUT',
 					headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: `tt_steam_session=${sid}` },
-					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 1, slotting: twoSideSlotting(), confirmDestructive: false })
+					body: JSON.stringify({ episodeNumber: 2, slottingRevision: 0, slotting: twoSideSlotting(), confirmDestructive: false })
 				}),
 				missionRouteContext(missionId)
 			);

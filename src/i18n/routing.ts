@@ -1,14 +1,11 @@
-import { defineRouting } from 'next-intl/routing';
 import { createNavigation } from 'next-intl/navigation';
-import { appLocales, defaultLocale, isAppLocale } from './locales';
+import { isAppLocale } from './locales';
+import { routing } from './routingConfig';
 
-export const routing = defineRouting({
-  locales: appLocales,
-  defaultLocale
-});
+export { routing, isAppLocale };
 
 export type AppLocale = (typeof routing.locales)[number];
 
-export { isAppLocale };
+export const { redirect, usePathname, useRouter } = createNavigation(routing);
 
-export const { Link, redirect, usePathname, useRouter } = createNavigation(routing);
+export { IntentPrefetchLink as Link } from './IntentPrefetchLink';

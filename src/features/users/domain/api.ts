@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { sqliteBoolean } from '@/platform/validation/zod';
+import { currentGameSummarySchema } from '@/features/games/domain/api';
+import type { CurrentGameSummary } from '@/features/games/domain/types';
 
 export type UserAccessLevel = 'guest' | 'player' | 'admin';
 
@@ -66,6 +68,43 @@ export function parseUserStatus(input: unknown): UserStatus | null {
 	}
 
 	const disconnected = userStatusDisconnectedSchema.safeParse(input);
+	if (disconnected.success) {
+		return disconnected.data;
+	}
+
+	return null;
+}
+
+/** What the site shell shows besides the account: answered by /api/me so a page asks once. */
+export type ShellStatus = {
+	statsVisible: boolean;
+	currentGame: CurrentGameSummary | null;
+};
+
+export type MeStatus = UserStatus & { shell: ShellStatus };
+
+export function defaultShellStatus(): ShellStatus {
+	return { statsVisible: false, currentGame: null };
+}
+
+// A missing or malformed shell (e.g. an older server during a deploy) must not cost the visitor their account status.
+const shellStatusSchema = z
+	.object({
+		statsVisible: z.boolean(),
+		currentGame: currentGameSummarySchema.nullable()
+	})
+	.catch(defaultShellStatus);
+
+const meConnectedSchema = userStatusConnectedSchema.extend({ shell: shellStatusSchema });
+const meDisconnectedSchema = userStatusDisconnectedSchema.extend({ shell: shellStatusSchema });
+
+export function parseMeStatus(input: unknown): MeStatus | null {
+	const connected = meConnectedSchema.safeParse(input);
+	if (connected.success) {
+		return connected.data;
+	}
+
+	const disconnected = meDisconnectedSchema.safeParse(input);
 	if (disconnected.success) {
 		return disconnected.data;
 	}

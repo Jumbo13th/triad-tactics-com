@@ -1,4 +1,4 @@
-import {useUserStatus} from "@/features/users/ui/useUserStatus";
+import {useUserStatus} from "@/features/users/ui/root";
 import {useTranslations} from "next-intl";
 import {ProfileData} from "@/features/profile/types";
 import { isConfirmedByAccessLevel } from '@/features/users/domain/api';

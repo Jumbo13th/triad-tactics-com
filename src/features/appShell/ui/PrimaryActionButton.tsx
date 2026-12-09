@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Link } from "@/i18n/routing";
-import { useUserStatus } from "@/features/users/ui/useUserStatus";
+import { useUserStatus } from "@/features/users/ui/root";
 import { isConfirmedByAccessLevel } from "@/features/users/domain/api";
 
 type PrimaryActionButtonProps = {

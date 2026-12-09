@@ -1,7 +1,7 @@
 'use client';
 
 import { Link } from '@/i18n/routing';
-import { useUserStatus } from '@/features/users/ui/useUserStatus';
+import { useUserStatus } from '@/features/users/ui/root';
 import { ProfileIcon } from "@/features/profile/ui/ProfileIcon";
 
 export default function ProfileNavButton({userName}: { userName: string; }) {

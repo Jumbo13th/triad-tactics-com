@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useUserStatus } from '@/features/users/ui/useUserStatus';
+import { useUserStatus } from '@/features/users/ui/root';
 import { usePathname } from '@/i18n/routing';
 
 function formatDate(iso: string): string {

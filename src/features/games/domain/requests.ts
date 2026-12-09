@@ -73,9 +73,12 @@ export const publishGameRequestSchema = z.object({
 	skipDiscord: z.boolean().default(false)
 });
 
+/** The revision a save names to create an episode that does not exist yet. */
+export const NEW_EPISODE_SLOTTING_REVISION = 0;
+
 export const updateGameSlottingRequestSchema = z.object({
 	episodeNumber: z.number().int().min(1).default(1),
-	slottingRevision: z.number().int().positive(),
+	slottingRevision: z.number().int().min(NEW_EPISODE_SLOTTING_REVISION),
 	slotting: canonicalSlottingSchema,
 	confirmDestructive: z.boolean().optional().default(false)
 });

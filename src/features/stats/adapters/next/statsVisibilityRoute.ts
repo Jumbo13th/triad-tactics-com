@@ -3,8 +3,8 @@ import { errorToLogObject, logger } from '@/platform/logger';
 import { statsDeps } from '../../deps';
 import { getStatsVisibility } from '../../useCases/statsVisibility';
 
-// Public: the navbar asks whether the statistics entry links should render.
-// Exposes a single boolean, nothing session-dependent.
+// Public: whether the statistics entry links should render. No page here calls it any more: the
+// shell reads the same flag from /api/me, behind this route's gate. Exposes a single boolean.
 export async function getStatsVisibilityRoute(_request: NextRequest): Promise<NextResponse> {
 	try {
 		return NextResponse.json({ success: true, hidden: getStatsVisibility(statsDeps).hidden });

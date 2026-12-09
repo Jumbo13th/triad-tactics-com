@@ -23,7 +23,6 @@ export default async function ArmaIdRoutePage({ params }: { params: Promise<{ lo
 
 	return (
 		<ArmaIdPage
-			locale={locale}
 			callsign={status.currentCallsign}
 			personaName={status.personaName}
 			steamid64={status.steamid64}
