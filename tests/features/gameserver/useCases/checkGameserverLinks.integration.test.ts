@@ -141,6 +141,25 @@ describe('game-server link check (integration)', () => {
 			expect(posts[0]).toContain('has not reported for 90 seconds');
 		});
 
+		it('posts no recovery when the server has fallen silent again by the time of the check', async () => {
+			const t = nextBase();
+			await report(SERVER, t);
+			await check(t + 10);
+			await check(t + 100);
+			expect(newPosts()).toHaveLength(1);
+
+			await report(SERVER, t + 130);
+			await report(SERVER, t + 160);
+			await check(t + 250);
+			expect(newPosts()).toEqual([]);
+			expect(h.linkRepo.findAlert(SERVER, 'silent').open).toBe(true);
+
+			await report(SERVER, t + 280);
+			await report(SERVER, t + 310);
+			await check(t + 320);
+			expect(newPosts()).toEqual(['Game server **server-1** is reporting again.']);
+		});
+
 		it('posts a recovery after two consecutive reports', async () => {
 			const t = nextBase();
 			await report(SERVER, t);
@@ -177,6 +196,24 @@ describe('game-server link check (integration)', () => {
 			const recovery = newPosts();
 			expect(recovery).toHaveLength(1);
 			expect(recovery[0]).toContain('**server-1** reaches the website again');
+			expect(recovery[0]).toContain('`/verify on`');
+		});
+
+		it('needs the two clean reports to come without a gap', async () => {
+			const t = nextBase();
+			await report(SERVER, t, { fromMemory: 1 });
+			await check(t + 5);
+			expect(newPosts()).toHaveLength(1);
+
+			await report(SERVER, t + 30);
+			await report(SERVER, t + 120);
+			await check(t + 125);
+			expect(newPosts()).toEqual([]);
+
+			await report(SERVER, t + 150);
+			await check(t + 155);
+			const recovery = newPosts();
+			expect(recovery).toHaveLength(1);
 			expect(recovery[0]).toContain('`/verify on`');
 		});
 
@@ -263,8 +300,43 @@ describe('game-server link check (integration)', () => {
 			await h.checkGameserverLinks(stale);
 			expect(newPosts()).toEqual([]);
 
-			expect(h.linkRepo.openAlert(SERVER, 'memory', t + 5)).toBe(false);
+			expect(h.linkRepo.openMemory(SERVER, t + 5)).toBe(false);
 			expect(h.linkRepo.claimAlert(SERVER, 'memory', t + 5, 0)).toBe(false);
+		});
+
+		it('does not reopen an episode another run closed after this run read the server', async () => {
+			const t = nextBase();
+			await report(SERVER, t, { fromMemory: 2 });
+			await check(t + 5);
+			await report(SERVER, t + 30);
+			await report(SERVER, t + 60);
+			const reading = h.linkRepo.listLinks([SERVER]);
+			await check(t + 65);
+			expect(newPosts()).toHaveLength(2);
+
+			at(t + 700);
+			await h.checkGameserverLinks({ ...h.checkGameserverLinksDeps, repo: { ...h.linkRepo, listLinks: () => reading } });
+			expect(newPosts()).toEqual([]);
+			expect(h.linkRepo.findAlert(SERVER, 'memory').open).toBe(false);
+
+			await report(SERVER, t + 710, { fromMemory: 1 });
+			await check(t + 715);
+			const reopened = newPosts();
+			expect(reopened).toHaveLength(1);
+			expect(reopened[0]).toContain('from memory (1 so far)');
+		});
+
+		it('does not report silence when a report arrived after this run read the server', async () => {
+			const t = nextBase();
+			await report(SERVER, t);
+			await check(t + 10);
+			const reading = h.linkRepo.listLinks([SERVER]);
+			await report(SERVER, t + 95);
+
+			at(t + 100);
+			await h.checkGameserverLinks({ ...h.checkGameserverLinksDeps, repo: { ...h.linkRepo, listLinks: () => reading } });
+			expect(newPosts()).toEqual([]);
+			expect(h.linkRepo.findAlert(SERVER, 'silent').open).toBe(false);
 		});
 
 		it('closes a condition once', async () => {

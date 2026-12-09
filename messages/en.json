@@ -801,6 +801,8 @@
     "gamesSavingSlotting": "Saving slotting...",
     "gamesSlottingChangedNotice": "The slotting of this episode changed on the server while you were editing it. Your text has not been touched, but saving it will be refused because it is out of date. Load the current slotting to continue; your unsaved edits will be lost.",
     "gamesSlottingReloadAction": "Load current slotting",
+    "gamesSlottingEpisodeGoneNotice": "This episode was deleted on the server while you were editing it. Your text is still here so you can copy it, but it can no longer be saved.",
+    "gamesSlottingOpenEpisodeAction": "Open episode {number}",
     "gamesResetSlottingAction": "Reset slotting",
     "gamesDestructiveChangeConfirm": "This change will remove or replace live assignments. Continue?",
     "gamesPublishAction": "Publish mission",

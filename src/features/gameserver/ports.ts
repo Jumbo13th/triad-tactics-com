@@ -34,8 +34,10 @@ export type GameserverLinkRepo = {
 	/** Of these servers, those that have reported or had a signature refused. */
 	listLinks: (servers: string[]) => GameserverLink[];
 	findAlert: (server: string, condition: LinkCondition) => LinkAlertState;
-	/** True only for the caller that switched it from closed to open. */
-	openAlert: (server: string, condition: LinkCondition, nowSeconds: number) => boolean;
+	/** True only for the caller that switched it from closed to open while the stored readings still showed it. */
+	openSilent: (server: string, nowSeconds: number, silenceSeconds: number) => boolean;
+	openMemory: (server: string, nowSeconds: number) => boolean;
+	openRefused: (server: string, nowSeconds: number) => boolean;
 	/** True only for the caller allowed to post the open alert. */
 	claimAlert: (server: string, condition: LinkCondition, nowSeconds: number, cooldownSeconds: number) => boolean;
 	/** null when it was not open or new reports or refusals arrived since it was judged recovered. */

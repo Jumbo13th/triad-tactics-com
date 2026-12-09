@@ -31,11 +31,28 @@ function isActive(condition: LinkCondition, { link, silentSeconds }: Reading): b
 function hasRecovered(condition: LinkCondition, { link, nowSeconds }: Reading, openedAt: number): boolean {
 	switch (condition) {
 		case 'silent':
-			return link.reportStreak >= RECOVERY_REPORTS && (link.lastReportAt ?? 0) > openedAt;
+			return (
+				link.reportStreak >= RECOVERY_REPORTS &&
+				link.lastReportAt !== null &&
+				link.lastReportAt > openedAt &&
+				nowSeconds - link.lastReportAt < SILENCE_SECONDS
+			);
 		case 'memory':
 			return link.cleanStreak >= RECOVERY_REPORTS;
 		case 'refused':
 			return link.refusedLastAt === null || nowSeconds - link.refusedLastAt >= REFUSAL_QUIET_SECONDS;
+	}
+}
+
+// The stored readings are checked again as it opens: this run's reading may predate another run's close.
+function open(deps: CheckGameserverLinksDeps, condition: LinkCondition, server: string, nowSeconds: number): boolean {
+	switch (condition) {
+		case 'silent':
+			return deps.repo.openSilent(server, nowSeconds, SILENCE_SECONDS);
+		case 'memory':
+			return deps.repo.openMemory(server, nowSeconds);
+		case 'refused':
+			return deps.repo.openRefused(server, nowSeconds);
 	}
 }
 
@@ -80,7 +97,7 @@ export async function checkGameserverLinks(deps: CheckGameserverLinksDeps): Prom
 		for (const condition of conditions) {
 			let state = deps.repo.findAlert(link.server, condition);
 			if (!state.open && isActive(condition, reading)) {
-				if (!deps.repo.openAlert(link.server, condition, nowSeconds)) continue;
+				if (!open(deps, condition, link.server, nowSeconds)) continue;
 				state = { open: true, alerted: false, openedAt: nowSeconds };
 			}
 			if (!state.open) continue;

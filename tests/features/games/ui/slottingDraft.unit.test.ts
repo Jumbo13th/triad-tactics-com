@@ -3,8 +3,8 @@ import type { CanonicalSlotting } from '@/features/games/domain/slotting';
 import {
 	adoptSlottingUpdate,
 	isSlottingDraftEdited,
-	isSlottingDraftOutdated,
-	slottingDraftFor
+	slottingDraftFor,
+	slottingDraftState
 } from '@/features/games/ui/slottingDraft';
 
 function slotting(sideName: string): CanonicalSlotting {
@@ -44,7 +44,7 @@ describe('slotting draft', () => {
 
 		expect(next.loadedRevision).toBe(4);
 		expect(JSON.parse(next.text).sides[0].name).toBe('after');
-		expect(isSlottingDraftOutdated(next, updated)).toBe(false);
+		expect(slottingDraftState(next, updated)).toBe('current');
 	});
 
 	it('leaves edited text and the revision it was loaded at untouched by an update', () => {
@@ -57,13 +57,13 @@ describe('slotting draft', () => {
 		expect(next).toBe(edited);
 		expect(next.text).toContain('my edit');
 		expect(next.loadedRevision).toBe(3);
-		expect(isSlottingDraftOutdated(next, updated)).toBe(true);
+		expect(slottingDraftState(next, updated)).toBe('outdated');
 	});
 
 	it('is not outdated by an update to another episode', () => {
 		const loaded = slottingDraftFor(mission([{ episodeNumber: 1, name: 'one', revision: 3 }, { episodeNumber: 2, name: 'two', revision: 9 }]), 1);
 		const updated = mission([{ episodeNumber: 1, name: 'one', revision: 3 }, { episodeNumber: 2, name: 'two changed', revision: 10 }]);
-		expect(isSlottingDraftOutdated(loaded, updated)).toBe(false);
+		expect(slottingDraftState(loaded, updated)).toBe('current');
 	});
 
 	it('loads the episode selected when the update is applied', () => {
@@ -72,5 +72,33 @@ describe('slotting draft', () => {
 		const next = adoptSlottingUpdate(loaded, updated, 2);
 		expect(next.episodeNumber).toBe(2);
 		expect(next.loadedRevision).toBe(9);
+	});
+
+	it('keeps edited text of an episode deleted on the server and marks it unsavable', () => {
+		const loaded = slottingDraftFor(mission([{ episodeNumber: 1, name: 'one', revision: 3 }, { episodeNumber: 2, name: 'two', revision: 9 }]), 2);
+		const edited = { ...loaded, text: loaded.text.replace('two', 'my edit') };
+		const updated = mission([{ episodeNumber: 1, name: 'one', revision: 3 }]);
+
+		const next = adoptSlottingUpdate(edited, updated, 2);
+
+		expect(next).toBe(edited);
+		expect(slottingDraftState(next, updated)).toBe('episodeGone');
+	});
+
+	it('keeps unedited text of a deleted episode rather than showing another episode under its number', () => {
+		const loaded = slottingDraftFor(mission([{ episodeNumber: 1, name: 'one', revision: 3 }, { episodeNumber: 2, name: 'two', revision: 9 }]), 2);
+		const updated = mission([{ episodeNumber: 1, name: 'one', revision: 3 }]);
+
+		const next = adoptSlottingUpdate(loaded, updated, 2);
+
+		expect(next).toBe(loaded);
+		expect(JSON.parse(next.text).sides[0].name).toBe('two');
+		expect(slottingDraftState(next, updated)).toBe('episodeGone');
+	});
+
+	it('treats episode 1 of a mission without episode rows as present', () => {
+		const loaded = slottingDraftFor(mission([]), 1);
+		expect(slottingDraftState(loaded, mission([]))).toBe('current');
+		expect(slottingDraftState(slottingDraftFor(mission([]), 2), mission([]))).toBe('episodeGone');
 	});
 });

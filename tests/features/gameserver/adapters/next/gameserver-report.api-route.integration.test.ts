@@ -205,8 +205,14 @@ describe('POST /api/gameserver/report (handler integration)', () => {
 		at(T + 8060);
 		expect((await send(reportBody({ fromMemory: 1 }))).status).toBe(204);
 		expect(row()).toMatchObject({ report_streak: 3, clean_streak: 0 });
-		at(T + 8150);
+		at(T + 8090);
+		expect((await send(reportBody())).status).toBe(204);
+		expect(row()).toMatchObject({ report_streak: 4, clean_streak: 1 });
+		at(T + 8180);
 		expect((await send(reportBody())).status).toBe(204);
 		expect(row()).toMatchObject({ report_streak: 1, clean_streak: 1 });
+		at(T + 8210);
+		expect((await send(reportBody())).status).toBe(204);
+		expect(row()).toMatchObject({ report_streak: 2, clean_streak: 2 });
 	});
 });

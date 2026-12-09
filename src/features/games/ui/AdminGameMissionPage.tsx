@@ -17,18 +17,24 @@ import {
 	type AdminGamesErrorView
 } from '@/features/games/domain/api';
 import type { GameAuditEvent, GamePublishValidationError, GameSlottingDestructiveChange } from '@/features/games/domain/types';
+import { NEW_EPISODE_SLOTTING_REVISION } from '@/features/games/domain/requests';
 import { sideDisplayName } from '@/features/games/domain/slotting';
 import { normalizeSlottingJsonText } from '@/features/games/domain/slottingText';
 import { formatLocalizedDateTime } from '@/platform/dateTime';
 import { useViewerDateTimePreferences } from '@/platform/useViewerDateTimePreferences';
 import { SlottingEditor } from './SlottingEditor';
 import { formatMissionUpdateMessage } from './missionPageUtils';
-import { episodeRevisions, hasOlderEpisode, type EpisodeRevisions } from './slottingUpdateSchedule';
+import {
+	episodeRevisions,
+	isStaleReloadAnswer,
+	type EpisodeRevisions,
+	type SlottingReloadOutcome
+} from './slottingUpdateSchedule';
 import {
 	EMPTY_SLOTTING_DRAFT,
 	adoptSlottingUpdate,
-	isSlottingDraftOutdated,
 	slottingDraftFor,
+	slottingDraftState,
 	type SlottingDraft
 } from './slottingDraft';
 import { useSlottingUpdates } from './useSlottingSSE';
@@ -378,6 +384,7 @@ export default function AdminGameMissionPage() {
 	const [selectedSlottingEpisode, setSelectedSlottingEpisode] = useState(1);
 	const selectedSlottingEpisodeRef = useRef(1);
 	const missionRef = useRef<AdminGameMissionDetail | null>(null);
+	const missionAppliedCountRef = useRef(0);
 	const [winnerSideId, setWinnerSideId] = useState('');
 	const [sideScores, setSideScores] = useState<Record<string, string>>({});
 	const [cancelReason, setCancelReason] = useState('');
@@ -424,6 +431,7 @@ export default function AdminGameMissionPage() {
 	const applyMission = (nextMission: AdminGameMissionDetail) => {
 		const merged = keepUnchangedAssignments(missionRef.current, nextMission);
 		missionRef.current = merged;
+		missionAppliedCountRef.current += 1;
 		setMission(merged);
 	};
 
@@ -503,14 +511,24 @@ export default function AdminGameMissionPage() {
 		}
 	};
 
-	const reloadSlottingFromServer = async () => {
+	const reloadSlottingFromServer = async (): Promise<SlottingReloadOutcome> => {
+		const appliedBefore = missionAppliedCountRef.current;
 		try {
 			const res = await fetch(`/api/admin/games/${missionId}`, { cache: 'no-store' });
 			const parsed = parseAdminGameMissionResponse((await res.json()) as unknown);
 			if (!res.ok || !parsed || 'error' in parsed) return;
-			// Read before the admin's own save landed: applying it would roll the page back a revision.
 			const shown = missionRef.current;
-			if (shown && hasOlderEpisode(episodeRevisions(parsed.mission), episodeRevisions(shown))) return;
+			// Read before the admin's own save landed: applying it would roll the page back a revision.
+			if (
+				shown &&
+				isStaleReloadAnswer({
+					appliedDuringReload: missionAppliedCountRef.current !== appliedBefore,
+					answer: episodeRevisions(parsed.mission),
+					shown: episodeRevisions(shown)
+				})
+			) {
+				return 'stale';
+			}
 			syncSlottingResponse(parsed.mission);
 		} catch {
 			// The next update brings another reload.
@@ -518,7 +536,8 @@ export default function AdminGameMissionPage() {
 	};
 
 	useSlottingUpdates(mission?.shortCode ?? null, mission ? episodeRevisions(mission) : NO_EPISODE_REVISIONS, reloadSlottingFromServer);
-	const slottingDraftOutdated = mission !== null && isSlottingDraftOutdated(slottingDraft, mission);
+	const slottingDraftStatus = mission ? slottingDraftState(slottingDraft, mission) : 'current';
+	const firstSlottingEpisode = mission?.episodeSlottings?.[0]?.episodeNumber ?? 1;
 
 	const loadAudit = async () => {
 		if (!Number.isSafeInteger(missionId) || missionId < 1) return;
@@ -753,7 +772,7 @@ export default function AdminGameMissionPage() {
 	};
 
 	const handleSaveSlotting = async (confirmDestructive = false) => {
-		if (!mission) return;
+		if (!mission || slottingDraftState(slottingDraft, mission) === 'episodeGone') return;
 		let parsedSlotting: unknown;
 		try {
 			parsedSlotting = JSON.parse(slottingText);
@@ -1292,11 +1311,20 @@ export default function AdminGameMissionPage() {
 												onSaved={syncSlottingResponse}
 											/>
 
-											{slottingDraftOutdated ? (
+											{slottingDraftStatus === 'outdated' ? (
 												<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
 													<span className="min-w-0 flex-1">{ta('gamesSlottingChangedNotice')}</span>
 													<AdminButton variant="secondary" onClick={() => setSlottingDraft(slottingDraftFor(mission, selectedSlottingEpisode))}>
 														{ta('gamesSlottingReloadAction')}
+													</AdminButton>
+												</div>
+											) : null}
+
+											{slottingDraftStatus === 'episodeGone' ? (
+												<div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+													<span className="min-w-0 flex-1">{ta('gamesSlottingEpisodeGoneNotice')}</span>
+													<AdminButton variant="secondary" onClick={() => selectSlottingEpisode(firstSlottingEpisode)}>
+														{ta('gamesSlottingOpenEpisodeAction', { number: firstSlottingEpisode })}
 													</AdminButton>
 												</div>
 											) : null}
@@ -1329,7 +1357,7 @@ export default function AdminGameMissionPage() {
 														} catch { /* invalid JSON, ignore */ }
 														return null;
 													})()}
-													<AdminButton variant="primary" onClick={() => void handleSaveSlotting()} disabled={activeAction !== null}>
+													<AdminButton variant="primary" onClick={() => void handleSaveSlotting()} disabled={activeAction !== null || slottingDraftStatus === 'episodeGone'}>
 														{activeAction === 'slotting' ? ta('gamesSavingSlotting') : ta('gamesSaveSlottingAction')}
 													</AdminButton>
 												</div>
@@ -1376,6 +1404,7 @@ export default function AdminGameMissionPage() {
 														// Only update slotting state, not the full mission
 														// (full mission refresh would reset the unsaved assignment list)
 														setSlottingDraft((draft) => adoptSlottingUpdate(draft, parsed.mission, selectedSlottingEpisodeRef.current));
+														missionAppliedCountRef.current += 1;
 														setMission((prev) => prev ? {
 															...prev,
 															slotting: parsed.mission.slotting,
@@ -1753,7 +1782,7 @@ function EpisodeSelector({ mission, selectedEpisode, onSelectedEpisodeChange, on
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
 					episodeNumber: nextEpisodeNumber,
-					slottingRevision: 1,
+					slottingRevision: NEW_EPISODE_SLOTTING_REVISION,
 					slotting: clearedSlotting,
 					confirmDestructive: false
 				})

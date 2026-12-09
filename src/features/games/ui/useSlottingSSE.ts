@@ -2,13 +2,18 @@
 
 import { useCallback, useEffect, useRef, useTransition } from 'react';
 import { useRouter } from '@/i18n/routing';
-import { createSlottingReloadScheduler, parseSlottingUpdate, type EpisodeRevisions } from './slottingUpdateSchedule';
+import {
+	createSlottingReloadScheduler,
+	parseSlottingUpdate,
+	type EpisodeRevisions,
+	type SlottingReloadOutcome
+} from './slottingUpdateSchedule';
 
 /** Listens for slotting updates of a mission and runs `reload` as the scheduler allows. */
 export function useSlottingUpdates(
 	shortCode: string | null,
 	knownRevisions: EpisodeRevisions,
-	reload: () => Promise<void>
+	reload: () => Promise<SlottingReloadOutcome>
 ): void {
 	const knownRevisionsRef = useRef(knownRevisions);
 	const reloadRef = useRef(reload);

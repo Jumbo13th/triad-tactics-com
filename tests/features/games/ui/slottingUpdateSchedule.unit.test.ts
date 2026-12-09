@@ -3,6 +3,7 @@ import {
 	createSlottingReloadScheduler,
 	episodeRevisions,
 	hasOlderEpisode,
+	isStaleReloadAnswer,
 	parseSlottingUpdate,
 	SLOTTING_RELOAD_COOLDOWN_MS,
 	SLOTTING_RELOAD_MAX_DELAY_MS,
@@ -310,6 +311,40 @@ describe('slotting reload scheduler', () => {
 	});
 });
 
+describe('stale reload answers', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-09T12:00:00.000Z'));
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('reloads once more after an answer was dropped as stale', async () => {
+		const page = new Map([[1, 1]]);
+		const starts: number[] = [];
+		const scheduler = createSlottingReloadScheduler({
+			knownRevisions: () => page,
+			isVisible: () => true,
+			random: () => 0,
+			reload: async () => {
+				starts.push(Date.now());
+				if (starts.length === 1) return 'stale';
+				page.set(1, 2);
+			}
+		});
+		const start = Date.now();
+
+		scheduler.notify({ episodeNumber: 1, slottingRevision: 2 });
+		await vi.advanceTimersByTimeAsync(60_000);
+
+		expect(starts).toEqual([start + SLOTTING_RELOAD_MIN_DELAY_MS, start + SLOTTING_RELOAD_MIN_DELAY_MS + SLOTTING_RELOAD_COOLDOWN_MS]);
+		expect(page.get(1)).toBe(2);
+		scheduler.dispose();
+	});
+});
+
 describe('older reload answers', () => {
 	it('spots an episode older than the one on screen', () => {
 		expect(hasOlderEpisode(new Map([[1, 4], [2, 9]]), new Map([[1, 5], [2, 9]]))).toBe(true);
@@ -321,6 +356,25 @@ describe('older reload answers', () => {
 
 	it('does not compare episodes only one side knows', () => {
 		expect(hasOlderEpisode(new Map([[1, 5], [3, 1]]), new Map([[1, 5], [2, 9]]))).toBe(false);
+	});
+
+	it('drops an older answer only when the page applied data while the reload was in flight', () => {
+		const answer = new Map([[1, 4], [2, 9]]);
+		const shown = new Map([[1, 5], [2, 9]]);
+		expect(isStaleReloadAnswer({ appliedDuringReload: true, answer, shown })).toBe(true);
+		expect(isStaleReloadAnswer({ appliedDuringReload: false, answer, shown })).toBe(false);
+	});
+
+	it('accepts an episode deleted and added again, whose revision restarted, when nothing raced the reload', () => {
+		const answer = new Map([[1, 5], [3, 1]]);
+		const shown = new Map([[1, 5], [3, 7]]);
+		expect(isStaleReloadAnswer({ appliedDuringReload: false, answer, shown })).toBe(false);
+	});
+
+	it('keeps a current answer even when the page applied data meanwhile', () => {
+		const answer = new Map([[1, 6], [2, 9]]);
+		const shown = new Map([[1, 5], [2, 9]]);
+		expect(isStaleReloadAnswer({ appliedDuringReload: true, answer, shown })).toBe(false);
 	});
 });
 

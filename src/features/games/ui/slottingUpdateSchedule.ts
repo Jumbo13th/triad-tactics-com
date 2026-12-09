@@ -54,10 +54,23 @@ export function hasOlderEpisode(candidate: EpisodeRevisions, shown: EpisodeRevis
 	return false;
 }
 
+// Only data applied while a reload was in flight can be newer than its answer. Comparing revisions
+// outside that window would misread an episode deleted and added again, whose revision restarts at 1.
+export function isStaleReloadAnswer(input: {
+	appliedDuringReload: boolean;
+	answer: EpisodeRevisions;
+	shown: EpisodeRevisions;
+}): boolean {
+	return input.appliedDuringReload && hasOlderEpisode(input.answer, input.shown);
+}
+
+/** `stale`: the answer was older than the page and was dropped; another reload follows the cooldown. */
+export type SlottingReloadOutcome = void | 'stale';
+
 export type SlottingReloadSchedulerOptions = {
 	knownRevisions: () => EpisodeRevisions;
 	/** Resolves once the reloaded data is on screen. */
-	reload: () => Promise<void>;
+	reload: () => Promise<SlottingReloadOutcome>;
 	isVisible: () => boolean;
 	random?: () => number;
 	now?: () => number;
@@ -78,6 +91,7 @@ export function createSlottingReloadScheduler(options: SlottingReloadSchedulerOp
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let reloadGuard: ReturnType<typeof setTimeout> | null = null;
 	let inFlight = false;
+	let reloadAgain = false;
 	let lastFinishedAt = Number.NEGATIVE_INFINITY;
 	let disposed = false;
 
@@ -89,7 +103,7 @@ export function createSlottingReloadScheduler(options: SlottingReloadSchedulerOp
 	};
 
 	const schedule = () => {
-		if (disposed || timer !== null || inFlight || pending.size === 0 || !options.isVisible()) return;
+		if (disposed || timer !== null || inFlight || (pending.size === 0 && !reloadAgain) || !options.isVisible()) return;
 		const spread = SLOTTING_RELOAD_MIN_DELAY_MS + random() * (SLOTTING_RELOAD_MAX_DELAY_MS - SLOTTING_RELOAD_MIN_DELAY_MS);
 		const delay = Math.max(spread, lastFinishedAt + SLOTTING_RELOAD_COOLDOWN_MS - now());
 		timer = setTimeout(fire, delay);
@@ -100,17 +114,19 @@ export function createSlottingReloadScheduler(options: SlottingReloadSchedulerOp
 		if (disposed || inFlight) return;
 		// The page may have caught up on its own (an action of the viewer's, a manual refresh).
 		dropSeen();
-		if (pending.size === 0 || !options.isVisible()) return;
+		if ((pending.size === 0 && !reloadAgain) || !options.isVisible()) return;
 
 		// The reload reads everything already announced; only updates arriving while it runs can be missing.
 		pending.clear();
+		reloadAgain = false;
 		inFlight = true;
 		let settled = false;
-		const settle = () => {
+		const settle = (outcome?: SlottingReloadOutcome) => {
 			if (settled) return;
 			settled = true;
 			if (reloadGuard !== null) clearTimeout(reloadGuard);
 			reloadGuard = null;
+			if (outcome === 'stale') reloadAgain = true;
 			inFlight = false;
 			lastFinishedAt = now();
 			if (!disposed) {
@@ -119,14 +135,15 @@ export function createSlottingReloadScheduler(options: SlottingReloadSchedulerOp
 			}
 		};
 		// A reload that never settles (a refresh that fell back to a full navigation) must not stop live updates.
-		reloadGuard = setTimeout(settle, SLOTTING_RELOAD_TIMEOUT_MS);
+		reloadGuard = setTimeout(() => settle(), SLOTTING_RELOAD_TIMEOUT_MS);
 		void (async () => {
+			let outcome: SlottingReloadOutcome = undefined;
 			try {
-				await options.reload();
+				outcome = await options.reload();
 			} catch {
 				// Not retried on a timer: a failing server would get every open page back every cooldown.
 			} finally {
-				settle();
+				settle(outcome);
 			}
 		})();
 	};
@@ -151,6 +168,7 @@ export function createSlottingReloadScheduler(options: SlottingReloadSchedulerOp
 			if (reloadGuard !== null) clearTimeout(reloadGuard);
 			timer = null;
 			reloadGuard = null;
+			reloadAgain = false;
 			pending.clear();
 		}
 	};

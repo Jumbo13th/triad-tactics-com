@@ -43,7 +43,11 @@ export function saveReport(input: SaveReportInput): 'accepted' | 'stale' | 'too_
 					WHEN last_report_at IS NOT NULL AND @receivedAt - last_report_at < @streakGap THEN report_streak + 1
 					ELSE 1
 				END,
-				clean_streak = CASE WHEN @fromMemory > 0 THEN 0 ELSE clean_streak + 1 END,
+				clean_streak = CASE
+					WHEN @fromMemory > 0 THEN 0
+					WHEN last_report_at IS NOT NULL AND @receivedAt - last_report_at < @streakGap THEN clean_streak + 1
+					ELSE 1
+				END,
 				memory_answers = memory_answers + @fromMemory,
 				last_report_ts = @timestamp,
 				last_report_at = @receivedAt,
@@ -130,15 +134,42 @@ export function findAlert(server: string, condition: LinkCondition): LinkAlertSt
 	return { open: row?.open === 1, alerted: row?.alerted === 1, openedAt: row?.opened_at ?? null };
 }
 
-export function openAlert(server: string, condition: LinkCondition, nowSeconds: number): boolean {
-	const result = getDb()
-		.prepare(`
-			INSERT INTO gameserver_link_alerts (server, kind, open, alerted, opened_at) VALUES (?, ?, 1, 0, ?)
-			ON CONFLICT(server, kind) DO UPDATE SET open = 1, alerted = 0, opened_at = excluded.opened_at
-			WHERE open = 0
-		`)
-		.run(server, condition, nowSeconds);
-	return result.changes === 1;
+// BEGIN IMMEDIATE holds the write lock, so the readings checked are the ones the switch follows.
+function openAlert(server: string, condition: LinkCondition, nowSeconds: number, holds: { sql: string; params: unknown[] }): boolean {
+	const db = getDb();
+	const open = db.transaction((): boolean => {
+		if (!db.prepare(holds.sql).get(server, ...holds.params)) return false;
+		const result = db
+			.prepare(`
+				INSERT INTO gameserver_link_alerts (server, kind, open, alerted, opened_at) VALUES (?, ?, 1, 0, ?)
+				ON CONFLICT(server, kind) DO UPDATE SET open = 1, alerted = 0, opened_at = excluded.opened_at
+				WHERE open = 0
+			`)
+			.run(server, condition, nowSeconds);
+		return result.changes === 1;
+	});
+	return open.immediate();
+}
+
+export function openSilent(server: string, nowSeconds: number, silenceSeconds: number): boolean {
+	return openAlert(server, 'silent', nowSeconds, {
+		sql: `SELECT 1 AS held FROM gameserver_links WHERE server = ? AND last_report_at <= ?`,
+		params: [nowSeconds - silenceSeconds],
+	});
+}
+
+export function openMemory(server: string, nowSeconds: number): boolean {
+	return openAlert(server, 'memory', nowSeconds, {
+		sql: `SELECT 1 AS held FROM gameserver_links WHERE server = ? AND memory_answers > 0`,
+		params: [],
+	});
+}
+
+export function openRefused(server: string, nowSeconds: number): boolean {
+	return openAlert(server, 'refused', nowSeconds, {
+		sql: `SELECT 1 AS held FROM gameserver_links WHERE server = ? AND refused_bad_signature + refused_clock_skew > 0`,
+		params: [],
+	});
 }
 
 export function claimAlert(server: string, condition: LinkCondition, nowSeconds: number, cooldownSeconds: number): boolean {
