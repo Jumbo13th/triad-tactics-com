@@ -15,6 +15,8 @@ export type ApiLoggingOptions = {
 	 * to the log context for this route.
 	 */
 	logSteamId?: boolean;
+	/** Leaves the client address out of every line this route logs. */
+	omitIp?: boolean;
 };
 
 function getClientIp(request: NextRequest): string | undefined {
@@ -90,16 +92,17 @@ export function withApiLogging<TArgs extends unknown[]>(
 			route: options.name,
 			method: request.method,
 			path: pathname,
-			ip: getClientIp(request),
+			ip: options.omitIp ? undefined : getClientIp(request),
 			ua: request.headers.get('user-agent') || undefined,
 			steamid64
 		});
 
 		log.info('request_start');
 
+		const logFields: Record<string, unknown> = {};
 		try {
 			const response = await runWithRequestContext(
-				{ requestId, route: options.name },
+				{ requestId, route: options.name, logFields },
 				() => handler(request, ...args)
 			);
 			const durationMs = Date.now() - startedAt;
@@ -107,11 +110,11 @@ export function withApiLogging<TArgs extends unknown[]>(
 			safeSetHeader(response, 'x-request-id', requestId);
 			const summary = await summarizeResponseForLog(response);
 
-			log.info({ ...summary, durationMs }, 'request_end');
+			log.info({ ...logFields, ...summary, durationMs }, 'request_end');
 			return response;
 		} catch (error: unknown) {
 			const durationMs = Date.now() - startedAt;
-			log.error({ ...errorToLogObject(error), durationMs }, 'request_error');
+			log.error({ ...logFields, ...errorToLogObject(error), durationMs }, 'request_error');
 			throw error;
 		}
 	};

@@ -16,8 +16,16 @@ const securityHeaders = [
 ];
 
 const baseConfig: NextConfig = {
+  // Config headers are set before a route runs and Next keeps them over the route's own Cache-Control.
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Next links the favicon as /favicon.ico?<content hash>, the same path, so this rule covers both;
+      // its default max-age=0 made every page load revalidate it.
+      { source: '/favicon.ico', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      // Game-server answers are authenticated per request; no cache along the way may keep one.
+      { source: '/api/gameserver/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] }
+    ];
   },
   images: {
     qualities: [75, 90],

@@ -799,6 +799,8 @@
     "gamesSlottingJsonInvalid": "Slotting JSON невалідний.",
     "gamesSaveSlottingAction": "Зберегти слоттинг",
     "gamesSavingSlotting": "Зберігаємо слоттинг...",
+    "gamesSlottingChangedNotice": "Слоттинг цього епізоду змінився на сервері, поки ви його редагували. Ваш текст залишився без змін, але зберегти його не вийде: він застарів. Завантажте актуальний слоттинг, щоб продовжити; незбережені правки буде втрачено.",
+    "gamesSlottingReloadAction": "Завантажити актуальний слоттинг",
     "gamesResetSlottingAction": "Скинути слоттинг",
     "gamesDestructiveChangeConfirm": "Ця зміна видалить або замінить поточні призначення. Продовжити?",
     "gamesPublishAction": "Опублікувати місію",

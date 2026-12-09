@@ -32,6 +32,7 @@ import {
 } from './missionPageComponents';
 import { useMissionGuide, MissionGuideModal } from './MissionGuideModal';
 import { useSlottingSSE } from './useSlottingSSE';
+import { episodeRevisions } from './slottingUpdateSchedule';
 import { useEpisodeSlotting, countPriorityAvailable, collectAllEpisodeSides, findUserHeldSlotId, findSlotAccess } from './useEpisodeSlotting';
 
 export default function GameMissionPage({ mission, statsSlot = null }: { mission: GameMissionDetail; statsSlot?: ReactNode }) {
@@ -42,7 +43,7 @@ export default function GameMissionPage({ mission, statsSlot = null }: { mission
 	const { actionError, clearActionError, pendingActionId, busy, runAction } = useMissionActions(t);
 	const [pendingConfirm, setPendingConfirm] = useState<{ kind: 'switch' | 'leave-slot' | 'leave-regular'; action: () => void } | null>(null);
 	const guide = useMissionGuide();
-	useSlottingSSE(mission.shortCode, mission.slottingRevision);
+	useSlottingSSE(mission.shortCode, episodeRevisions(mission));
 
 	const startDate = mission.startsAt ? parseDateTimeValue(mission.startsAt) : null;
 	const startValid = startDate !== null && !Number.isNaN(startDate.getTime());

@@ -1,11 +1,19 @@
 import { z } from 'zod';
 import { canonicalSlottingSchema } from './slotting';
-import type { GameAuditPayload } from './types';
+import type { CurrentGameSummary, GameAuditPayload } from './types';
 import { appLocales } from '@/i18n/locales';
 
 const localizedDescriptionSchema = z.object(
 	Object.fromEntries(appLocales.map((locale) => [locale, z.string()])) as Record<(typeof appLocales)[number], z.ZodString>
 );
+
+export const currentGameSummarySchema = z.object({
+	shortCode: z.string(),
+	gameMode: z.enum(['standard', 'simple']),
+	title: z.string(),
+	description: localizedDescriptionSchema,
+	startsAt: z.string().nullable()
+}) satisfies z.ZodType<CurrentGameSummary>;
 
 const adminGameArchiveSideScoreSchema = z.object({
 	sideId: z.string(),

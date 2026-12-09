@@ -799,6 +799,8 @@
     "gamesSlottingJsonInvalid": "ملف Slotting JSON غير صالح.",
     "gamesSaveSlottingAction": "حفظ الترتيب",
     "gamesSavingSlotting": "جارٍ حفظ الترتيب...",
+    "gamesSlottingChangedNotice": "تغيّر ترتيب هذه الحلقة على الخادم أثناء تحريرك له. لم يُمسّ نصك، لكن حفظه سيُرفض لأنه لم يعد حديثًا. حمّل الترتيب الحالي للمتابعة، وستضيع تعديلاتك غير المحفوظة.",
+    "gamesSlottingReloadAction": "تحميل الترتيب الحالي",
     "gamesResetSlottingAction": "إعادة تعيين الترتيب",
     "gamesDestructiveChangeConfirm": "سيؤدي هذا التغيير إلى إزالة أو استبدال التعيينات الحالية. متابعة؟",
     "gamesPublishAction": "نشر المهمة",

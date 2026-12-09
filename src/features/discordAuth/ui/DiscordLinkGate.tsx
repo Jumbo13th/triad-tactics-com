@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useUserStatus } from '@/features/users/ui/useUserStatus';
+import { useUserStatus } from '@/features/users/ui/root';
 import { isConfirmedByAccessLevel } from '@/features/users/domain/api';
 import { DiscordLinkButton } from './DiscordLinkButton';
 

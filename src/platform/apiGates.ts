@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { ApiLoggingOptions, RouteHandler } from './nextRouteLogging';
 import { withApiLogging } from './nextRouteLogging';
 import { errorToLogObject, logger } from './logger';
+import { isConfirmedByAccessLevel, type UserStatus } from '../features/users/domain/api';
 
 const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -122,6 +123,41 @@ function isAllowedDuringSiteBan(pathname: string): boolean {
 	return false;
 }
 
+export type SteamGateDenial = {
+	error: 'steam_required' | 'rename_required' | 'application_required' | 'forbidden' | 'arma_id_required' | 'site_banned';
+	status: 401 | 403 | 409;
+};
+
+// Pure, so /api/me can answer for another endpoint exactly as that endpoint's gate would.
+export function steamGateDenial(pathname: string, status: UserStatus): SteamGateDenial | null {
+	if (!isApiPath(pathname)) return null;
+	if (isAdminApiPath(pathname)) return null;
+
+	if (!status.connected) return isCallsignApiPath(pathname) ? { error: 'steam_required', status: 401 } : null;
+
+	if (status.renameRequired && !status.hasPendingRenameRequest) {
+		return isAllowedDuringRenameBlock(pathname) ? null : { error: 'rename_required', status: 409 };
+	}
+
+	if (!status.hasExisting) {
+		return isAllowedDuringApplyRequired(pathname) ? null : { error: 'application_required', status: 409 };
+	}
+
+	if (!isConfirmedByAccessLevel(status.accessLevel)) {
+		return isAllowedDuringConfirmationPending(pathname) ? null : { error: 'forbidden', status: 403 };
+	}
+
+	if (status.armaGuidRequired) {
+		return isAllowedDuringArmaIdRequired(pathname) ? null : { error: 'arma_id_required', status: 409 };
+	}
+
+	if (status.siteBanned === true && !isAllowedDuringSiteBan(pathname)) {
+		return { error: 'site_banned', status: 403 };
+	}
+
+	return null;
+}
+
 export async function enforceSteamGatesForApi(request: NextRequest): Promise<Response | null> {
 	if (isEdgeRuntime()) return null;
 
@@ -132,40 +168,11 @@ export async function enforceSteamGatesForApi(request: NextRequest): Promise<Res
 	try {
 		const { STEAM_SESSION_COOKIE } = await import('../features/steamAuth/sessionCookie');
 		const { steamAuthDeps } = await import('../features/steamAuth/deps');
-		const { isConfirmedByAccessLevel } = await import('../features/users/domain/api');
 		const { getUserStatus } = await import('../features/users/useCases/getUserStatus');
 
 		const sid = request.cookies.get(STEAM_SESSION_COOKIE)?.value ?? null;
-		const status = getUserStatus(steamAuthDeps, sid);
-		if (!status.connected) return isCallsignApiPath(pathname) ? jsonError('steam_required', 401) : null;
-
-		if (status.renameRequired && !status.hasPendingRenameRequest) {
-			return isAllowedDuringRenameBlock(pathname) ? null : jsonError('rename_required', 409);
-		}
-
-		if (!status.hasExisting) {
-			return isAllowedDuringApplyRequired(pathname) ? null : jsonError('application_required', 409);
-		}
-
-		if (!isConfirmedByAccessLevel(status.accessLevel)) {
-			return isAllowedDuringConfirmationPending(pathname) ? null : jsonError('forbidden', 403);
-		}
-
-		if (status.armaGuidRequired) {
-			return isAllowedDuringArmaIdRequired(pathname) ? null : jsonError('arma_id_required', 409);
-		}
-
-		if (!isAllowedDuringSiteBan(pathname)) {
-			const { getActiveSiteBanForUser } = await import('../features/sanctions/infra/sqliteSanctions');
-			const { getUserBySteamId64 } = await import('../features/users/infra/sqliteUsers');
-			const user = getUserBySteamId64(status.steamid64);
-			if (user?.id) {
-				const ban = getActiveSiteBanForUser({ userId: user.id });
-				if (ban) return jsonError('site_banned', 403);
-			}
-		}
-
-		return null;
+		const denial = steamGateDenial(pathname, getUserStatus(steamAuthDeps, sid));
+		return denial ? jsonError(denial.error, denial.status) : null;
 	} catch (error) {
 		// Fail CLOSED: an exception here (DB fault, import failure, etc.) must not
 		// silently bypass the authentication/ban gates. Deny the request instead

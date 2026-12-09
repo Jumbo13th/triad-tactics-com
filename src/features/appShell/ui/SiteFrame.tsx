@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/features/language/ui/root';
-import { useStatsLinkVisible } from '@/features/stats/ui/root';
+import { useShellStatus } from '@/features/users/ui/root';
 import { Link, usePathname } from '@/i18n/routing';
 
 // The replay list uses the full width with its own slim bar: a list of games and its
 // filters need more room than the site's narrow reading column.
 function ReplaysBar() {
 	const t = useTranslations('nav');
-	const statsLinkVisible = useStatsLinkVisible();
+	const statsLinkVisible = useShellStatus().statsVisible;
 	const link = (href: string, label: string, active: boolean) => (
 		<Link
 			href={href}

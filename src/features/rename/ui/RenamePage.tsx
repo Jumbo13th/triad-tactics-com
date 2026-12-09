@@ -140,7 +140,7 @@ export default function RenamePage(props: Props) {
 			<RenameHeader
 				title={t('title')}
 				subtitle={t('subtitle')}
-				backHref={`/${props.locale}`}
+				backHref="/"
 				backLabel={t('backHome')}
 				signedInAs={(() => {
 					const name = props.callsign || props.personaName || props.steamid64;

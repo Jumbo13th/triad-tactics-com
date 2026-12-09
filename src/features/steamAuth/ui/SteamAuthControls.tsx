@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { usePathname } from '@/i18n/routing';
-import { useAdminStatus } from './useAdminStatus';
+import { useUserStatus } from '@/features/users/ui/root';
 import SteamSignInButton from './SteamSignInButton';
 import SteamAuthProviderWarning from './SteamAuthProviderWarning';
 import ProfileNavButton from "@/features/profile/ui/ProfileNavButton";
@@ -23,7 +23,7 @@ export default function SteamAuthControls() {
 
 	const redirectPath = useMemo(() => buildLocalizedPath(locale, pathname), [locale, pathname]);
 
-	const status = useAdminStatus();
+	const status = useUserStatus();
 	const [loggingOut, setLoggingOut] = useState(false);
 
 	const handleLogout = async () => {
@@ -51,7 +51,7 @@ export default function SteamAuthControls() {
 		);
 	}
 
-	const name = status.callsign || status.personaName || status.steamid64;
+	const name = status.currentCallsign || status.personaName || status.steamid64;
 
 	return (
 		<div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:flex-nowrap sm:justify-end">

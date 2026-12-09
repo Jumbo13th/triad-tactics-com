@@ -15,6 +15,7 @@ servers:
         - NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
         - OUTBOX_CRON_SECRET
         - GAMESERVER_API_SECRET
+        - GAMESERVER_SIGNING_KEYS
         - DISCORD_CLIENT_ID
         - DISCORD_CLIENT_SECRET
         - DISCORD_BOT_TOKEN
@@ -28,6 +29,7 @@ servers:
         - BREVO_REPLY_TO_EMAIL
         - REPLAY_UPLOAD_SECRET
         - REPLAY_S3_SECRET_ACCESS_KEY
+        - ALERT_DISCORD_WEBHOOK_URL
       clear:
         # Bunny uses the storage zone name as both bucket and access key ID.
         REPLAY_S3_ENDPOINT: https://de-s3.storage.bunnycdn.com

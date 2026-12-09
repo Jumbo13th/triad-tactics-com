@@ -3,6 +3,7 @@ import { runEmailOutboxOnce } from '@/platform/outbox/emailOutboxWorker';
 import { runGamesCronTasks } from '@/features/games/useCases/runCronTasks';
 import { processStrikeEscalation } from '@/features/sanctions/useCases/processStrikeEscalation';
 import { processStrikeEscalationDeps } from '@/features/sanctions/deps';
+import { runGameserverLinkCheck } from '@/features/gameserver/adapters/next/linkCheck';
 import { DISCORD_BOT_TOKEN } from '@/platform/env';
 import { errorToLogObject, logger } from '@/platform/logger';
 import { secretEquals } from '@/platform/crypto/secretCompare';
@@ -24,6 +25,13 @@ function isAuthorized(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
 	if (!isAuthorized(request)) {
 		return new Response('Unauthorized', { status: 401 });
+	}
+
+	// First and on its own: a failure in the work below must not hide a silent game server.
+	try {
+		await runGameserverLinkCheck();
+	} catch (error: unknown) {
+		logger.error({ ...errorToLogObject(error) }, 'gameserver_link_check_failed');
 	}
 
 	await runEmailOutboxOnce();

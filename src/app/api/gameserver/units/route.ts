@@ -3,4 +3,4 @@ import { withApiLogging } from '@/platform/nextRouteLogging';
 
 export const runtime = 'nodejs';
 
-export const GET = withApiLogging(getGameserverUnitsRoute, { name: 'api.gameserver.units' });
+export const GET = withApiLogging(getGameserverUnitsRoute, { name: 'api.gameserver.units', omitIp: true });

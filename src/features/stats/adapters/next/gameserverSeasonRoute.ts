@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isGameserverAuthorized } from '@/features/gameserver/adapters/next/gameserverAuth';
-import { errorToLogObject, logger } from '@/platform/logger';
+import { answerGameserver } from '@/features/gameserver/adapters/next/gameserverAuth';
 import { statsDeps } from '../../deps';
 import { getSeasonStandings } from '../../useCases/getSeasonStandings';
 
@@ -11,12 +10,8 @@ import { getSeasonStandings } from '../../useCases/getSeasonStandings';
 // Capped — the payload is re-broadcast to every game client.
 const MAX_STANDINGS_ROWS = 100;
 
-export async function getGameserverSeasonRoute(request: NextRequest): Promise<NextResponse> {
-	try {
-		if (!isGameserverAuthorized(request)) {
-			return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-		}
-
+export function getGameserverSeasonRoute(request: NextRequest): Promise<NextResponse> {
+	return answerGameserver(request, 'gameserver_season_lookup_failed', () => {
 		const standings = getSeasonStandings(statsDeps);
 
 		return NextResponse.json({
@@ -36,8 +31,5 @@ export async function getGameserverSeasonRoute(request: NextRequest): Promise<Ne
 				avgPlayers: row.avgParticipants,
 			})),
 		});
-	} catch (error: unknown) {
-		logger.error({ ...errorToLogObject(error) }, 'gameserver_season_lookup_failed');
-		return NextResponse.json({ error: 'server_error' }, { status: 500 });
-	}
+	});
 }

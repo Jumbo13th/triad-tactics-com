@@ -4,10 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { usePathname, Link } from '@/i18n/routing';
 import { LanguageSwitcher } from '@/features/language/ui/root';
-import { useCurrentGameSummary } from '@/features/games/ui/useCurrentGameSummary';
-import { useStatsLinkVisible } from '@/features/stats/ui/root';
-import { useAdminStatus } from '@/features/steamAuth/ui/root';
-import { useUserStatus } from '@/features/users/ui/useUserStatus';
+import { useShellStatus, useUserStatus } from '@/features/users/ui/root';
 import { DropdownMenuPanel } from '@/features/appShell/ui/root';
 import { isConfirmedByAccessLevel } from '@/features/users/domain/api';
 
@@ -51,14 +48,15 @@ export default function SiteNavBar() {
 	const t = useTranslations('nav');
 	const ta = useTranslations('admin');
 	const pathname = usePathname();
-	const status = useAdminStatus();
 	const steamStatus = useUserStatus();
+	const shell = useShellStatus();
 	const adminMenuRef = useRef<HTMLDetailsElement>(null);
 	const gamesMenuRef = useRef<HTMLDetailsElement>(null);
 	const isAuthorized =
 		steamStatus?.connected === true && isConfirmedByAccessLevel(steamStatus.accessLevel);
-	const currentGame = useCurrentGameSummary(isAuthorized);
-	const statsLinkVisible = useStatsLinkVisible();
+	const isAdmin = steamStatus?.connected === true && steamStatus.accessLevel === 'admin';
+	const currentGame = isAuthorized ? shell.currentGame : null;
+	const statsLinkVisible = shell.statsVisible;
 
 	useEffect(() => {
 		// Close the dropdowns when navigating to a new route.
@@ -182,7 +180,7 @@ export default function SiteNavBar() {
 						</details>
 					) : null}
 
-					{status?.connected && status.isAdmin ? (
+					{isAdmin ? (
 						<details ref={adminMenuRef} className="relative">
 							<summary
 								aria-haspopup="menu"
