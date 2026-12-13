@@ -277,6 +277,14 @@
 3.7.1.2. Use exploits or bugs.
 3.7.1.3. Use meta-information.
 3.7.1.4. Use external sources of information.
+3.7.2. Ranging is prohibited. Players may not range on points outside direct line of sight in advance, in the editor or on a test server, in order to use the results later in the game.
+3.7.3. Examples of ranging:
+3.7.3.1. A player has found out in advance that a shot at the top right edge of a particular tree's crown will hit a target hidden behind the trees.
+3.7.3.2. A player knows the route of the enemy column and has found out in advance that a tank shot at the top right corner of a particular house three minutes after the game starts will hit the column.
+3.7.4. Automatic grenade launchers, mortars, and indirect-fire vehicles equipped with a ballistic computer are an exception. Their crews may range in advance, as they fire using data from special instruments.
+3.7.5. Exchanging information with other players through in-game overlays is prohibited.
+3.7.6. Exchanging information includes, among other things, the microphone icon in a Discord overlay: if a teammate turns on their microphone, the teammate is already dead.
+3.7.7. Overlays showing FPS and other performance figures are allowed, but passing meta-information through them is prohibited.
 
 ### 3.8 Sabotage
 
@@ -308,6 +316,9 @@
 5.1. Penalties are assigned by the administration.
 5.2. Review of violations is conducted after the game.
 5.3. The priority when reviewing violations is to avoid disrupting the session.
+5.4. In disputed situations, including suspected unfair play, breaking game conventions, passing meta-information, or ranging, the administration may request a video recording of the game from the player.
+5.5. A video recording can confirm a player's innocence, but does not guarantee it by itself.
+5.6. If the player has no video recording of the game, the administration may make a decision by assessing the situation based on other information.
 
 ---
 
