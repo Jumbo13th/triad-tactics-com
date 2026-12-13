@@ -282,10 +282,10 @@
 3.7.3.1. A player has found out in advance that a shot at the top right edge of a particular tree's crown will hit a target hidden behind the trees.
 3.7.3.2. A player knows the route of the enemy column and has found out in advance that a tank shot at the top right corner of a particular house three minutes after the game starts will hit the column.
 3.7.4. Automatic grenade launchers, mortars, and indirect-fire vehicles equipped with a ballistic computer are an exception. Their crews may range in advance, as they fire using data from special instruments.
-3.7.5. Using in-game overlays to exchange information with other players is prohibited.
-3.7.6. This includes, for example, a Discord overlay showing a player during the game that a teammate has turned on their microphone because the teammate is already dead.
-3.7.7. Overlays that show FPS, metrics, and the like are allowed. What is prohibited is passing information.
-3.7.8. In disputed cases, the administration may request a recording of the game from the player to assess their actions.
+3.7.5. Exchanging information with other players through in-game overlays is prohibited.
+3.7.6. Even the microphone icon in a Discord overlay counts as exchanging information: if a teammate starts talking, the teammate is already dead.
+3.7.7. Overlays showing FPS and other performance figures are allowed; only passing information is prohibited.
+3.7.8. In disputed cases, the administration may request a recording of the game from the player.
 
 ### 3.8 Sabotage
 
