@@ -277,11 +277,11 @@
 3.7.1.2. Use exploits or bugs.
 3.7.1.3. Use meta-information.
 3.7.1.4. Use external sources of information.
-3.7.2. Ranging in advance, before the game, is prohibited. Players may not use the editor or a test server to work out where and when to fire in a particular mission and then use that in the game. The violation is not the shot itself but the fact that it was prepared in advance.
-3.7.3. Examples of such ranging:
-3.7.3.1. A player has found a point in advance: a shot fired at it passes through a gap in an object's model and hits the target hidden behind it. During the game, the player fires at that point without seeing the target itself.
-3.7.3.2. A player knows which way the enemy column will go and has tested the tank's ballistics in advance, so the player knows that a shot at the top right corner of a particular house three minutes after the game starts will hit the column.
-3.7.4. Automatic grenade launchers, mortars, and indirect-fire vehicles with a ballistic computer are an exception. Their crews may range in advance, because they lay their fire using special instruments anyway.
+3.7.2. Ranging is prohibited. Players may not range on points outside direct line of sight in advance, in the editor or on a test server, in order to use the results later in the game.
+3.7.3. Examples of ranging:
+3.7.3.1. A player has found out in advance that a shot at the top right edge of a particular tree's crown will hit a target hidden behind the trees.
+3.7.3.2. A player knows the route of the enemy column and has found out in advance that a tank shot at the top right corner of a particular house three minutes after the game starts will hit the column.
+3.7.4. Automatic grenade launchers, mortars, and indirect-fire vehicles equipped with a ballistic computer are an exception. Their crews may range in advance, as they fire using data from special instruments.
 3.7.5. In disputed cases, the administration may request a recording of the game from the player to assess their actions.
 
 ### 3.8 Sabotage
