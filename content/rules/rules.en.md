@@ -277,13 +277,11 @@
 3.7.1.2. Use exploits or bugs.
 3.7.1.3. Use meta-information.
 3.7.1.4. Use external sources of information.
-3.7.2. Pre-game ranging is prohibited. Players may not work out in advance, in the editor or on a test server, where and when to fire so that they can later hit a target in the game that they cannot see.
-3.7.3. Examples of pre-game ranging:
+3.7.2. Out-of-game ranging is prohibited. Players may not work out in advance, in the editor or on a test server, where and when to fire in a particular mission and then use that knowledge in the game.
+3.7.3. Examples of out-of-game ranging:
 3.7.3.1. A player has found a point in advance: a shot fired at it passes through a gap in an object's model and hits the target hidden behind it. During the game, the player fires at that point without seeing the target itself.
 3.7.3.2. A player knows which way the enemy column will go and has tested the tank's ballistics in advance, so the player knows that a shot at the top right corner of a particular house three minutes after the game starts will hit the column.
-3.7.4. Exceptions:
-3.7.4.1. Mortars, automatic grenade launchers, and other indirect-fire weapons that have special instruments for calculating fire.
-3.7.4.2. Directing vehicles and weapons through spotters and observers.
+3.7.4. Ordinary shooting practice and fire at unseen targets during the game itself are not prohibited by this rule.
 3.7.5. In disputed cases, the administration may request a recording of the game from the player to assess their actions.
 
 ### 3.8 Sabotage
