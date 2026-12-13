@@ -277,12 +277,12 @@
 3.7.1.2. Use exploits or bugs.
 3.7.1.3. Use meta-information.
 3.7.1.4. Use external sources of information.
-3.7.2. Exploiting flaws in the game or in missions when using weapons and vehicles is prohibited.
-3.7.3. Pre-game ranging is prohibited: working out in advance (in the editor, on a test server, etc.) where and when to fire so as to hit targets in a game that the shooter cannot see.
-3.7.4. Examples of pre-game ranging:
-3.7.4.1. A player has found in advance a point where a shot passes through a gap in an object's model and hits a target hidden behind it, and fires at that point in a game without seeing the target itself.
-3.7.4.2. A player knows the route of the enemy column and has tested the ballistics in advance: a shot at the top right corner of a particular house one minute after the game starts hits the column. In the game, the player fires exactly that way without seeing the column.
-3.7.5. In disputed situations, the administration may request a recording of the game from the player to assess their actions.
+3.7.2. Pre-game ranging is prohibited. Players may not work out in advance, in the editor or on any server, where and when to fire so that they can later hit a target in the game that they cannot see.
+3.7.3. Examples of pre-game ranging:
+3.7.3.1. A player has found a point in advance: a shot fired at it passes through a gap in an object's model and hits the target hidden behind it. During the game, the player fires at that point without seeing the target itself.
+3.7.3.2. A player knows which way the enemy column will go and has tested the ballistics in advance, so the player knows that a shot at the top right corner of a particular house one minute after the game starts will hit the column. In the game, the player fires exactly that way without seeing the enemy.
+3.7.4. Mortars, automatic grenade launchers, and other indirect-fire weapons that have ballistic calculators or special fire-control instruments are an exception. Hitting targets they cannot see is exactly what they are made for.
+3.7.5. In disputed cases, the administration may request a recording of the game from the player to assess their actions.
 
 ### 3.8 Sabotage
 
