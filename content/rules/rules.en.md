@@ -278,10 +278,10 @@
 3.7.1.3. Use meta-information.
 3.7.1.4. Use external sources of information.
 3.7.2. Exploiting flaws in the game or in missions when using weapons and vehicles is prohibited.
-3.7.3. Weapons and vehicles must be used in as close accordance as possible with their real combat use. Using features of the game or the mission to achieve a result that would be impossible in real combat is prohibited.
-3.7.4. In particular, it is prohibited to:
-3.7.4.1. Hit a target hidden behind an obstacle by aiming at a gap, seam, or opening in an object's geometry (down to a single pixel) when in reality the target could not be seen or hit through it.
-3.7.4.2. Search a mission for such weaknesses in advance, outside the game (in the editor, during a test run, etc.), and use them in a game.
+3.7.3. In particular, it is prohibited to:
+3.7.3.1. Fire at a target outside direct line of sight through gaps, seams, or openings in object geometry that are not windows, firing ports, or other intended openings.
+3.7.3.2. Search for such flaws in advance, outside the game (in the editor, during a test run, etc.), and use them in a game.
+3.7.4. A target visible only through such gaps, seams, or openings, including as individual pixels, does not count as being within direct line of sight as defined in clause 3.3.3.
 3.7.5. Reason for clauses 3.7.2–3.7.4: the outcome of a fight must be decided by tactics and player actions, not by flaws in the game or the mission.
 3.7.6. A mission flaw you discover should be reported to the administration or the mission author rather than used in a game.
 3.7.7. In disputed situations, the administration may request a video recording of a player's game to assess their actions. If no recording is provided, the decision is made based on the available information.
