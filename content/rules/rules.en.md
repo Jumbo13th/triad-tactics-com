@@ -283,8 +283,8 @@
 3.7.3.2. A player knows the route of the enemy column and has found out in advance that a tank shot at the top right corner of a particular house three minutes after the game starts will hit the column.
 3.7.4. Automatic grenade launchers, mortars, and indirect-fire vehicles equipped with a ballistic computer are an exception. Their crews may range in advance, as they fire using data from special instruments.
 3.7.5. Exchanging information with other players through in-game overlays is prohibited.
-3.7.6. Even the microphone icon in a Discord overlay counts as exchanging information: if a teammate turns on their microphone, the teammate is already dead.
-3.7.7. Overlays showing FPS and other performance figures are allowed; only passing information through them is prohibited.
+3.7.6. Exchanging information includes, among other things, the microphone icon in a Discord overlay: if a teammate turns on their microphone, the teammate is already dead.
+3.7.7. Overlays showing FPS and other performance figures are allowed, but passing meta-information through them is prohibited.
 
 ### 3.8 Sabotage
 
@@ -316,9 +316,9 @@
 5.1. Penalties are assigned by the administration.
 5.2. Review of violations is conducted after the game.
 5.3. The priority when reviewing violations is to avoid disrupting the session.
-5.4. In disputed situations, such as suspected unfair play, breaking game conventions, passing meta-information, or ranging, the administration may request a video recording of the game from the player.
+5.4. In disputed situations, including suspected unfair play, breaking game conventions, passing meta-information, or ranging, the administration may request a video recording of the game from the player.
 5.5. A video recording can confirm a player's innocence, but does not guarantee it by itself.
-5.6. If there is no video recording, the administration may make a decision by assessing the situation based on other information.
+5.6. If the player has no video recording of the game, the administration may make a decision by assessing the situation based on other information.
 
 ---
 
